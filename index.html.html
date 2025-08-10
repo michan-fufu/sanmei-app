@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>算友会｜Sanmei-App（単一HTML版）</title>
+  <style>
+    :root{
+      --bg:#0b1020;--card:#121a33;--muted:#7a88b2;--text:#e8ecff;--accent:#7aa5ff;--good:#34c759;--warn:#ff9f0a;--bad:#ff453a;
+      --border:rgba(255,255,255,.08)
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 20% -20%,#152046,transparent),
+                    radial-gradient(1200px 600px at 120% 20%,#1b2a5a,transparent),var(--bg);color:var(--text);
+         font-family:"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,system-ui,Arial,sans-serif;}
+    .container{max-width:1100px;margin:0 auto;padding:28px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .title{font-size:22px;font-weight:700;letter-spacing:.02em}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);
+          border-radius:999px;background:rgba(255,255,255,.04);color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+    .card h2{font-size:14px;letter-spacing:.08em;font-weight:700;color:#c9d4ff;margin:0;padding:14px 16px;border-bottom:1px solid var(--border)}
+    .section{padding:16px}
+    label{display:block;font-size:12px;color:#b7c3f3;margin-bottom:6px}
+    input[type="date"],input[type="text"],select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0f1730;color:var(--text)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+    button{appearance:none;border:1px solid var(--border);background:#1a2447;color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:600}
+    button.primary{background:linear-gradient(180deg,#3857ff,#2845d9)}
+    button.ghost{background:transparent}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .tabs{display:flex;border-bottom:1px solid var(--border)}
+    .tab{padding:10px 14px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+    .tab.active{color:#e6ebff;border-bottom-color:var(--accent)}
+    .panel{display:none;padding:16px}
+    .panel.active{display:block}
+    .kv{display:grid;grid-template-columns:130px 1fr;gap:8px;margin:8px 0}
+    .badge{display:inline-flex;align-items:center;border:1px solid var(--border);padding:4px 8px;border-radius:999px;font-size:12px;color:#cbd6ff;background:rgba(255,255,255,.03)}
+    .flex{display:flex;gap:8px;flex-wrap:wrap}
+    .mono{font-family:ui-monospace,SFMono-Regular,Consolas,Monaco,"Ubuntu Mono",monospace;font-size:12px;color:#c8d1ff}
+    .toast{position:fixed;right:16px;bottom:16px;background:#172144;border:1px solid var(--border);color:#e8ecff;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none}
+    .ok{color:var(--good)}.ng{color:var(--bad)}
+    .list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .chip{background:#0f1730;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center}
+    footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}} 
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">算友会｜Sanmei-App（単一HTML）</div>
+      <div class="pill" id="status-pill">準備完了</div>
+    </header>
+
+    <div class="grid">
+      <!-- 入力エリア -->
+      <section class="card" id="input-card">
+        <h2>入力</h2>
+        <div class="section">
+          <div class="row">
+            <div>
+              <label>生年月日</label>
+              <input type="date" id="birth" />
+            </div>
+            <div>
+              <label>出生時刻（任意・24h）</label>
+              <input type="text" id="birthTime" placeholder="例: 14:35 または 未明/早朝 など" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label>性別</label>
+              <select id="sex">
+                <option value="">選択してください</option>
+                <option>男性</option>
+                <option>女性</option>
+                <option>その他</option>
+              </select>
+            </div>
+            <div>
+              <label>タイムゾーン</label>
+              <select id="tz">
+                <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="run" class="primary">診断実行</button>
+            <button id="reset" class="ghost">リセット</button>
+            <button id="demo" class="ghost">サンプル入力</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 結果ビュー -->
+      <section class="card" id="result-card">
+        <h2>結果</h2>
+        <div class="tabs" role="tablist">
+          <div class="tab active" data-panel="basic">基本</div>
+          <div class="tab" data-panel="yo">陽占</div>
+          <div class="tab" data-panel="in">陰占</div>
+          <div class="tab" data-panel="kakkyoku">格局</div>
+        </div>
+        <div class="panel active" id="panel-basic"></div>
+        <div class="panel" id="panel-yo"></div>
+        <div class="panel" id="panel-in"></div>
+        <div class="panel" id="panel-kakkyoku"></div>
+      </section>
+
+      <!-- デバッグ＆ログ -->
+      <section class="card" style="grid-column:1/-1">
+        <h2>ログ / 検証</h2>
+        <div class="section">
+          <div class="kv"><div>入力バリデーション</div><div id="validate" class="mono">—</div></div>
+          <div class="kv"><div>計算トレース</div><div id="trace" class="mono">—</div></div>
+        </div>
+      </section>
+    </div>
+
+    <footer>© Sanmei-App minimal. Excel互換の完全実装はこの枠組みに順次追加できます。</footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================
+    //  1) 最小ロジック（雛形）
+    // =========================
+    const state = {
+      input:{birth:"", birthTime:"", sex:"", tz:"Asia/Tokyo"},
+      result:null,
+      trace:[]
+    };
+
+    // Excel互換ロジックの受け皿（ここを段階的に置換していく）
+    const Engine = {
+      // ▼ 暫定：干支・五行の最低限変換（完全版は後で移植）
+      getSexagenaryFromDate(iso){
+        // ここはプレースホルダ。完全実装では干支暦テーブルを参照。
+        // まずは日干支のみダミー計算（曜日ベース）
+        const d = new Date(iso);
+        const weekday = d.getUTCDay();
+        const tenkan = ["甲","乙","丙","丁","戊","己","庚","+
+                        ""辛","壬","癸"][weekday];
+        const chishi = ["子","丑","寅","卯","辰","巳","午","+
+                         ""未","申","酉","戌","亥"][ (weekday*2)%12 ];
+        return {日干:tenkan, 日支:chishi, 日干支:tenkan+chishi};
+      },
+      gogyoOfTenkan(k){
+        return {"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"}[k]||"?";
+      },
+      // ▼ 最小の診断（Excelの振る舞いを模倣する入出力枠）
+      runDiagnosis(payload){
+        const t = [];
+        t.push(`[run] 入力: ${JSON.stringify(payload)}`);
+        // ダミー干支
+        const sexa = this.getSexagenaryFromDate(payload.birth+"T00:00:00Z");
+        t.push(`[sexa] ${sexa.日干支}`);
+        // 主星ダミー（干→五行→星）
+        const g = this.gogyoOfTenkan(sexa.日干);
+        const star = {"木":"鳳閣星","火":"調舒星","土":"司禄星","金":"牽牛星","水":"玉堂星"}[g];
+        const yo = {縦線:["—", star, "—"], 横線:["—", star, "—"]};
+        const inPart = {天中殺:"戌亥(ダミー)", 干合:[], 散法:[]};
+        const kakkyoku = {候補:["食神格(ダミー)"]};
+        t.push(`[star] 五行=${g} → 主星=${star}`);
+        return { basic:{日干支:sexa.日干支, 五行:g, 主星:star}, yo, in:inPart, kakkyoku, trace:t };
+      }
+    }
+
+    // =========================
+    //  2) DOM ユーティリティ
+    // =========================
+    const $ = (q)=>document.querySelector(q);
+    const $$ = (q)=>Array.from(document.querySelectorAll(q));
+    function toast(msg){const el=$("#toast"); el.textContent=msg; el.style.display='block'; setTimeout(()=>el.style.display='none',2200)}
+
+    // =========================
+    //  3) 入力・バリデーション
+    // =========================
+    function readInputs(){
+      state.input.birth = $("#birth").value?.trim();
+      state.input.birthTime = $("#birthTime").value?.trim();
+      state.input.sex = $("#sex").value?.trim();
+      state.input.tz = $("#tz").value;
+    }
+    function validate(){
+      const msgs=[];
+      if(!state.input.birth) msgs.push("生年月日は必須です");
+      // ここで日付範囲や文字形式などを厳密化可能
+      $("#validate").textContent = msgs.length? msgs.join(" / ") : "OK";
+      return msgs.length===0;
+    }
+
+    // =========================
+    //  4) レンダリング
+    // =========================
+    function renderAll(){
+      const r = state.result;
+      if(!r){
+        $("#panel-basic").innerHTML = `<div class="mono">まだ診断が実行されていません。</div>`;
+        $("#panel-yo").innerHTML = $("#panel-in").innerHTML = $("#panel-kakkyoku").innerHTML = "";
+        return;
+      }
+      $("#panel-basic").innerHTML = `
+        <div class="kv"><div>日干支</div><div><span class="badge">${r.basic.日干支}</span></div></div>
+        <div class="kv"><div>五行</div><div class="flex">
+          <span class="badge">${r.basic.五行}</span>
+        </div></div>
+        <div class="kv"><div>主星</div><div><span class="badge">${r.basic.主星}</span></div></div>
+      `;
+      $("#panel-yo").innerHTML = `
+        <div class="kv"><div>縦線</div><div class="list">${r.yo.縦線.map(s=>`<div class="chip">${s}</div>`).join("")}</div></div>
+        <div class="kv"><div>横線</div><div class="list">${r.yo.横線.map(s=>`<div class="chip">${s}</div>`).join("")}</div></div>
+      `;
+      $("#panel-in").innerHTML = `
+        <div class="kv"><div>天中殺</div><div><span class="badge">${r.in.天中殺}</span></div></div>
+        <div class="kv"><div>干合</div><div class="flex">${r.in.干合.map(s=>`<span class="badge">${s}</span>`).join("")||"—"}</div></div>
+        <div class="kv"><div>散法</div><div class="flex">${r.in.散法.map(s=>`<span class="badge">${s}</span>`).join("")||"—"}</div></div>
+      `;
+      $("#panel-kakkyoku").innerHTML = `
+        <div class="kv"><div>候補</div><div class="flex">${r.kakkyoku.候補.map(s=>`<span class="badge">${s}</span>`).join("")}</div></div>
+      `;
+      $("#trace").textContent = r.trace.join("  →  ");
+    }
+
+    // =========================
+    //  5) イベント
+    // =========================
+    function bindTabs(){
+      $$(".tab").forEach(tab=>{
+        tab.addEventListener("click",()=>{
+          $$(".tab").forEach(t=>t.classList.remove("active"));
+          $$(".panel").forEach(p=>p.classList.remove("active"));
+          tab.classList.add("active");
+          $("#panel-"+tab.dataset.panel).classList.add("active");
+        });
+      });
+    }
+
+    function bindActions(){
+      $("#run").addEventListener("click",(e)=>{
+        e.preventDefault(); // ← 重要: フォーム送信で画面がリロードされる事故を防止
+        readInputs();
+        if(!validate()){ toast("入力を確認してください"); return; }
+        $("#status-pill").textContent = "計算中…";
+        try{
+          state.result = Engine.runDiagnosis(state.input);
+          renderAll();
+          $("#status-pill").textContent = "診断完了";
+          toast("診断を更新しました");
+        }catch(err){
+          console.error(err);
+          toast("エラー: コンソールを確認してください");
+          $("#status-pill").textContent = "エラー";
+        }
+      });
+      $("#reset").addEventListener("click",()=>{
+        ["#birth","#birthTime","#sex"].forEach(id=>$(id).value="");
+        state.result=null; state.trace=[]; $("#validate").textContent="—"; $("#status-pill").textContent="準備完了"; renderAll();
+      });
+      $("#demo").addEventListener("click",()=>{
+        $("#birth").value = "1991-03-05";
+        $("#sex").value = "男性";
+        toast("サンプルを入力しました。『診断実行』を押してください。");
+      });
+    }
+
+    // =========================
+    //  6) 起動
+    // =========================
+    (function init(){
+      bindTabs();
+      bindActions();
+      renderAll();
+      console.log("Sanmei-App minimal booted");
+    })();
+  </script>
+</body>
+</html>
